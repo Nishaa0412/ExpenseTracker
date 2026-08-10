@@ -3,48 +3,216 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Expense Tracker Dashboard</title>
+    <title>ExpenSleek - Premium Expense Tracker Dashboard</title>
+    <!-- Google Fonts (Plus Jakarta Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Local Stylesheet -->
     <link rel="stylesheet" href="style.css">
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
-<div class="container">
-    <h1>Expense Tracker Dashboard</h1>
-
-    <div class="summary">
-        <div class="card balance">
-            <h3>Balance</h3>
-            <p id="balance">₹0</p>
+<div class="app-container">
+    <!-- LEFT SIDEBAR: Balance & Input Form -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <h1>ExpenSleek</h1>
         </div>
 
-        <div class="card income">
-            <h3>Income</h3>
-            <p id="income">₹0</p>
+        <!-- Wallet Card -->
+        <div class="card wallet-card">
+            <span class="card-label">Total Balance</span>
+            <h2 id="balance" class="balance-amount">₹0.00</h2>
+            <div class="card-chip"></div>
+            
+            <div class="wallet-stats">
+                <div class="stat-item income-stat">
+                    <div class="stat-icon-wrapper">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </div>
+                    <div>
+                        <span class="stat-label">Income</span>
+                        <p id="income" class="stat-value">₹0.00</p>
+                    </div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item expense-stat">
+                    <div class="stat-icon-wrapper">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </div>
+                    <div>
+                        <span class="stat-label">Expenses</span>
+                        <p id="expense" class="stat-value">₹0.00</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div class="card expense">
-            <h3>Expense</h3>
-            <p id="expense">₹0</p>
+        <!-- Add Transaction Form -->
+        <div class="form-section glass-panel">
+            <h3>New Transaction</h3>
+            
+            <div class="transaction-type-selector">
+                <button type="button" class="type-btn active" id="type-expense" onclick="setTransactionType('expense')">
+                    <i class="fa-solid fa-minus-circle"></i> Expense
+                </button>
+                <button type="button" class="type-btn" id="type-income" onclick="setTransactionType('income')">
+                    <i class="fa-solid fa-plus-circle"></i> Income
+                </button>
+            </div>
+
+            <div class="input-group">
+                <label for="category">Category</label>
+                <div class="select-wrapper">
+                    <select id="category" required>
+                        <option value="" disabled selected>Select Category</option>
+                        <!-- Expense Categories -->
+                        <option value="Food" data-type="expense">🍔 Food & Dining</option>
+                        <option value="Shopping" data-type="expense">🛍️ Shopping</option>
+                        <option value="Utilities" data-type="expense">⚡ Utilities & Bills</option>
+                        <option value="Entertainment" data-type="expense">🎬 Entertainment</option>
+                        <option value="Travel" data-type="expense">🚗 Travel & Transport</option>
+                        <option value="Rent" data-type="expense">🏠 Rent & Housing</option>
+                        <!-- Income Categories -->
+                        <option value="Salary" data-type="income">💰 Salary</option>
+                        <option value="Freelance" data-type="income">💻 Freelance & Business</option>
+                        <!-- Both -->
+                        <option value="Others">🧩 Others</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="text">Description</label>
+                <div class="input-icon-wrapper">
+                    <i class="fa-solid fa-pen-nib"></i>
+                    <input type="text" id="text" placeholder="What was this for?" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="amount">Amount (₹)</label>
+                <div class="input-icon-wrapper">
+                    <i class="fa-solid fa-indian-rupee-sign"></i>
+                    <input type="number" id="amount" placeholder="0.00" min="0.01" step="any" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="date">Date</label>
+                <div class="input-icon-wrapper">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <input type="date" id="date" required>
+                </div>
+            </div>
+
+            <button type="button" class="btn-primary" onclick="handleAddTransaction()">
+                <i class="fa-solid fa-bolt"></i> Add Transaction
+            </button>
         </div>
-    </div>
+    </aside>
 
-    <div class="form-section">
-        <h2>Add Transaction</h2>
+    <!-- RIGHT MAIN PANEL: Analytics & History -->
+    <main class="main-content">
+        <!-- Analytics Section -->
+        <section class="analytics-section">
+            <div class="chart-card glass-panel">
+                <div class="card-header">
+                    <h3>Expense Breakdown</h3>
+                    <span class="header-subtitle">By Category</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="expense-chart"></canvas>
+                </div>
+            </div>
+            
+            <div class="stats-overview-card glass-panel">
+                <div class="card-header">
+                    <h3>Financial Insights</h3>
+                    <span class="header-subtitle">Quick Overview</span>
+                </div>
+                <div class="insight-grid">
+                    <div class="insight-item">
+                        <div class="insight-label">Savings Rate</div>
+                        <div class="insight-value" id="savings-rate">0%</div>
+                        <div class="insight-progress-bar">
+                            <div class="progress" id="savings-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="insight-label">Highest Expense</div>
+                        <div class="insight-value text-red" id="highest-expense">₹0.00</div>
+                        <span class="insight-subtext" id="highest-expense-desc">-</span>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-        <input type="text" id="text" placeholder="Enter Description">
+        <!-- Transaction History Section -->
+        <section class="history-section glass-panel">
+            <div class="history-header">
+                <div class="title-group">
+                    <h3>Transaction History</h3>
+                    <span class="badge" id="transaction-count">0 Transactions</span>
+                </div>
+                
+                <div class="filter-controls">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Search..." oninput="handleFiltersChange()">
+                    </div>
+                    
+                    <div class="filter-selects">
+                        <select id="filter-type" onchange="handleFiltersChange()">
+                            <option value="all">All Types</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                        
+                        <select id="filter-category" onchange="handleFiltersChange()">
+                            <option value="all">All Categories</option>
+                            <option value="Food">Food & Dining</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Utilities">Utilities & Bills</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Travel">Travel & Transport</option>
+                            <option value="Rent">Rent & Housing</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Freelance">Freelance & Business</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
 
-        <input type="number" id="amount"
-               placeholder="Amount (+Income, -Expense)">
-
-        <button onclick="addTransaction()">Add Transaction</button>
-    </div>
-
-    <div class="history">
-        <h2>Transaction History</h2>
-        <ul id="transaction-list"></ul>
-    </div>
+            <div class="transaction-list-container">
+                <ul id="transaction-list">
+                    <!-- Dynamic List Items -->
+                </ul>
+                <div class="empty-state" id="empty-state">
+                    <div class="empty-icon">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <p>No transactions found matching your criteria</p>
+                    <span class="empty-subtext">Add a transaction to get started!</span>
+                </div>
+            </div>
+        </section>
+    </main>
 </div>
 
+<!-- Custom Toast Notifications Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- App Logic Script -->
 <script src="script.js"></script>
 
 </body>
